@@ -318,11 +318,14 @@ def _create_desktop_shortcut(install_dir: Path, log: LogFn) -> None:
         return
     lnk = desktop / "PES 2021 AI Face Maker.lnk"
     target = install_dir / "run_gui.bat"
+    icon_ico = install_dir / "assets" / "app_icon.ico"
+    icon_line = f"$s.IconLocation = '{icon_ico},0'; " if icon_ico.exists() else ""
     ps = (
         f"$ws = New-Object -ComObject WScript.Shell; "
         f"$s = $ws.CreateShortcut('{lnk}'); "
         f"$s.TargetPath = '{target}'; "
         f"$s.WorkingDirectory = '{install_dir}'; "
+        f"{icon_line}"
         f"$s.Description = 'PES 2021 / Football Life AI 3D Face Maker'; "
         f"$s.Save()"
     )

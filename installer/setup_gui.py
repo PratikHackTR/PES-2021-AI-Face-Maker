@@ -100,8 +100,22 @@ _TEXT = {
 }
 
 
+def _resolve_asset(rel_path: str) -> Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+    p = base / rel_path
+    if p.exists():
+        return p
+    return Path(__file__).resolve().parent.parent / rel_path
+
+
 class SetupWizardApp(tk.Tk):
     def __init__(self, resume_state: InstallState | None = None) -> None:
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PratikHackTR.PESFaceMaker.Setup")
+            except Exception:
+                pass
         super().__init__()
         self.lang = resume_state.language if resume_state else "tr"
         self.state_obj = resume_state or InstallState(language=self.lang)
@@ -113,6 +127,7 @@ class SetupWizardApp(tk.Tk):
         self.geometry("760x560")
         self.configure(bg=_BG)
         self.resizable(False, False)
+        self._apply_window_icon()
 
         style = ttk.Style(self)
         style.theme_use("clam")
@@ -129,6 +144,21 @@ class SetupWizardApp(tk.Tk):
             self.after(300, self._start_install_thread)
         else:
             self._show_step(0)
+
+    def _apply_window_icon(self) -> None:
+        ico = _resolve_asset("assets/app_icon.ico")
+        png = _resolve_asset("assets/app_icon.png")
+        try:
+            if ico.exists():
+                self.iconbitmap(default=str(ico))
+        except Exception:
+            pass
+        try:
+            if png.exists():
+                self._icon_photo = tk.PhotoImage(file=str(png))
+                self.iconphoto(True, self._icon_photo)
+        except Exception:
+            pass
 
     def _t(self, key: str) -> str:
         return _TEXT.get(self.lang, _TEXT["tr"]).get(key, key)

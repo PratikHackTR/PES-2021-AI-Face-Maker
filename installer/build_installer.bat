@@ -14,6 +14,9 @@ if errorlevel 1 (
 
 "%PY%" -m PyInstaller --noconfirm --clean --onefile --windowed --uac-admin ^
     --name PESFaceMaker_Setup ^
+    --icon assets/app_icon.ico ^
+    --add-data "assets/app_icon.ico;assets" ^
+    --add-data "assets/app_icon.png;assets" ^
     --paths installer ^
     installer/setup_gui.py
 

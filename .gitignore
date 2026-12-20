@@ -29,8 +29,12 @@ Blender_2.79b_PES_AIO.zip
 *.fpkd
 *.dds
 
-# OS / IDE artifacts
+# OS / IDE / PyInstaller artifacts
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+build/
+dist/
+*.spec
+installer_state.json

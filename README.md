@@ -20,6 +20,19 @@
 
 ---
 
+## ⚡ One-Click Installer (Recommended)
+
+> **🇹🇷 Tek Tık Kurulum (Önerilen):** Sıfır bir Windows 10/11 bilgisayarda (Python, Git veya WSL2 hiç kurulu olmasa bile) [**`PESFaceMaker_Setup.exe`**](https://github.com/PratikHackTR/PES-2021-AI-Face-Maker/releases/download/v1.0.0/PESFaceMaker_Setup.exe) dosyasını indirip çalıştırmanız yeterlidir.
+
+The online setup wizard automatically:
+1. Checks your **Windows version, UAC, NVIDIA GPU/VRAM, Python, WSL2, and disk space** (`>= 15 GB`).
+2. Downloads the repository (no Git needed) and **`Blender_2.79b_PES_AIO.zip`** from GitHub Releases.
+3. Silently installs **Python 3.11.9** (if missing) and sets up `.venv` + GUI dependencies.
+4. Installs **WSL2 + Ubuntu** if needed (saves progress to `installer_state.json` and auto-resumes after reboot).
+5. Creates **`/opt/hrn_venv`** with **GPU-matched PyTorch** (`cu128` for RTX 50xx, `cu118` for GTX 16xx–RTX 40xx), clones HRN, writes `config.json`, and creates a Desktop shortcut.
+
+---
+
 ## ✨ Key Features
 
 - **🧠 HRN 3D Reconstruction (`single_view` & `multi_view`):** Drop a front photo (required) and optional right/left profiles for accurate multi-view head geometry and texture generation.

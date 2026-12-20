@@ -122,19 +122,97 @@ def _select_torch_for_gpu(gpu_name: str) -> tuple[str, str, str]:
     )
 
 
+def _probe_python_exe(exe_path: str) -> tuple[str, str]:
+    if not exe_path or not Path(exe_path).exists():
+        return "", ""
+    rc, out = _run_capture([exe_path, "-c", "import sys; print(sys.executable); print(sys.version.split()[0])"], timeout=8)
+    if rc != 0:
+        return "", ""
+    lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return "", ""
+    m = re.match(r"^3\.(1[012])\.\d+", lines[1])
+    if not m:
+        return "", ""
+    return lines[0], lines[1]
+
+
 def _find_python_310_311() -> tuple[str, str]:
-    candidates = [
-        ["py", "-3.11", "-c", "import sys; print(sys.executable); print(sys.version.split()[0])"],
-        ["py", "-3.10", "-c", "import sys; print(sys.executable); print(sys.version.split()[0])"],
-        ["python", "-c", "import sys; print(sys.executable); print(sys.version.split()[0])"],
-    ]
-    for cmd in candidates:
-        rc, out = _run_capture(cmd, timeout=10)
-        if rc == 0:
-            lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
-            if len(lines) >= 2 and (lines[1].startswith("3.10.") or lines[1].startswith("3.11.")):
-                return lines[0], lines[1]
-    return "", ""
+    """
+    Smart detection for compatible Windows Python (3.10, 3.11, or 3.12; prefers 3.11 > 3.12 > 3.10).
+    Checks: (1) py -0p launcher, (2) where python + Windows Registry, (3) common/conda paths.
+    """
+    candidates: list[str] = []
+
+    # 1) Python Launcher (py -0p)
+    rc, out = _run_capture(["py", "-0p"], timeout=10)
+    if rc == 0 and out:
+        for line in out.splitlines():
+            m = re.search(r"([A-Za-z]:\\[^\r\n]+python\.exe)", line, re.IGNORECASE)
+            if m:
+                candidates.append(m.group(1).strip().strip('"'))
+
+    # 2) where python
+    rc, out = _run_capture(["where", "python"], timeout=10)
+    if rc == 0 and out:
+        for line in out.splitlines():
+            p = line.strip()
+            if p and "windowsapps" not in p.lower():
+                candidates.append(p)
+
+    # 3) Windows Registry (HKCU / HKLM PythonCore)
+    try:
+        import winreg
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            for base_key in (r"Software\Python\PythonCore", r"Software\WOW6432Node\Python\PythonCore"):
+                try:
+                    with winreg.OpenKey(hive, base_key) as root:
+                        i = 0
+                        while True:
+                            try:
+                                sub = winreg.EnumKey(root, i)
+                                i += 1
+                                with winreg.OpenKey(root, f"{sub}\\InstallPath") as ip:
+                                    val, _ = winreg.QueryValueEx(ip, "")
+                                    if val:
+                                        candidates.append(str(Path(val) / "python.exe"))
+                            except OSError:
+                                break
+                except OSError:
+                    continue
+    except Exception:
+        pass
+
+    # 4) Common install directories (official Python, Miniconda3, Anaconda3, Miniforge3)
+    user_prof = Path(os.environ.get("USERPROFILE", ""))
+    local_app = Path(os.environ.get("LOCALAPPDATA", ""))
+    prog_data = Path(os.environ.get("ProgramData", r"C:\ProgramData"))
+    for base in (local_app / "Programs" / "Python", Path("C:\\")):
+        if base.is_dir():
+            for d in ("Python311", "Python312", "Python310"):
+                candidates.append(str(base / d / "python.exe"))
+    for root in (user_prof, local_app, prog_data, Path("C:\\")):
+        for conda in ("Miniconda3", "miniconda3", "Anaconda3", "anaconda3", "Miniforge3", "miniforge3"):
+            candidates.append(str(root / conda / "python.exe"))
+
+    seen: set[str] = set()
+    found: list[tuple[int, str, str]] = []
+    priority = {"11": 0, "12": 1, "10": 2}
+    for cand in candidates:
+        norm = cand.strip().strip('"')
+        low = norm.lower()
+        if not norm or low in seen or "windowsapps" in low:
+            continue
+        seen.add(low)
+        exe, ver = _probe_python_exe(norm)
+        if exe and ver:
+            minor = ver.split(".")[1]
+            found.append((priority.get(minor, 9), exe, ver))
+
+    if not found:
+        return "", ""
+    found.sort(key=lambda x: x[0])
+    return found[0][1], found[0][2]
 
 
 def _detect_wsl() -> tuple[bool, str]:
@@ -344,7 +422,7 @@ class SetupEngine:
         venv_py = self.install_dir / ".venv" / "Scripts" / "python.exe"
         if not self._done("python_venv") or not venv_py.exists():
             self.progress(42, "Setting up Python 3.11 & GUI virtual environment...")
-            self.log("[3/5] Checking Windows Python 3.10/3.11...")
+            self.log("[3/5] Checking Windows Python 3.10–3.12...")
             py_exe, py_ver = _find_python_310_311()
             if not py_exe:
                 self.log("  Python 3.10/3.11 not found. Downloading official Python 3.11.9 installer...")

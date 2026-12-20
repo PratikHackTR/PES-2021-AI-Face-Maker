@@ -41,6 +41,23 @@ _TEXT = {
         "reboot_msg": "WSL2 kurulumunu tamamlamak için bilgisayarın yeniden başlatılması gerekiyor.\nBilgisayar açıldığında kurulum kaldığı yerden devam edecektir.",
         "done_msg": "PESFaceMaker başarıyla kuruldu! HRN model ağırlıklarını (pretrained_models / 3dmm_assets) third_party/HRN/assets/ altına koymayı unutmayın.",
         "err_title": "Kurulum Hatası",
+        "chk_win_ok": "Windows 10/11 uyumlu.",
+        "chk_win_bad": "Windows 10/11 gereklidir.",
+        "chk_admin": "Yönetici",
+        "chk_std": "Standart",
+        "chk_gpu_missing": "GPU: NVIDIA ekran kartı bulunamadı",
+        "chk_gpu_profile": "PyTorch profili: {profile}",
+        "chk_gpu_warn": "HRN için NVIDIA CUDA ekran kartı gereklidir.",
+        "chk_py_ok": "Python {ver} bulundu",
+        "chk_py_miss": "Python: Bulunamadı (3.11.9 otomatik kurulacak)",
+        "chk_py_auto": "Resmi Python 3.11.9 sessizce kurulacak.",
+        "chk_wsl_ok": "WSL2: {distro}",
+        "chk_wsl_ready": "HRN CUDA ortamı için hazır.",
+        "chk_wsl_miss": "WSL2: Kurulu değil (Ubuntu otomatik kurulacak)",
+        "chk_wsl_auto": "wsl --install -d Ubuntu çalıştırılacak (yeniden başlatma gerekebilir).",
+        "chk_disk": "Boş Disk Alanı: {gb:.1f} GB",
+        "chk_disk_ok": "Yeterli alan (>= 15 GB).",
+        "chk_disk_warn": "Uyarı: En az 15 GB boş disk alanı önerilir.",
     },
     "en": {
         "title": "PESFaceMaker — Online Setup Wizard",
@@ -62,6 +79,23 @@ _TEXT = {
         "reboot_msg": "A reboot is required to finish installing WSL2.\nSetup will resume from the next step after restart.",
         "done_msg": "PESFaceMaker is installed! Remember to place HRN weights (pretrained_models / 3dmm_assets) inside third_party/HRN/assets/.",
         "err_title": "Installation Error",
+        "chk_win_ok": "Windows 10/11 supported.",
+        "chk_win_bad": "Windows 10/11 is required.",
+        "chk_admin": "Admin",
+        "chk_std": "Standard",
+        "chk_gpu_missing": "GPU: NVIDIA GPU not detected",
+        "chk_gpu_profile": "PyTorch profile: {profile}",
+        "chk_gpu_warn": "HRN requires an NVIDIA CUDA GPU.",
+        "chk_py_ok": "Python {ver} found",
+        "chk_py_miss": "Python: Not found (auto-install 3.11.9)",
+        "chk_py_auto": "Official Python 3.11.9 will be installed silently.",
+        "chk_wsl_ok": "WSL2: {distro}",
+        "chk_wsl_ready": "Ready for HRN CUDA environment.",
+        "chk_wsl_miss": "WSL2: Not installed (auto-install Ubuntu)",
+        "chk_wsl_auto": "Will run wsl --install -d Ubuntu (may require reboot).",
+        "chk_disk": "Free Disk Space: {gb:.1f} GB",
+        "chk_disk_ok": "Sufficient space (>= 15 GB).",
+        "chk_disk_warn": "Warning: at least 15 GB free space recommended.",
     },
 }
 
@@ -145,29 +179,29 @@ class SetupWizardApp(tk.Tk):
         sc = self.sys_check
         self._add_check_row(
             self.body, _GREEN if sc.windows_ok else _RED, "●",
-            f"{sc.windows_label} | UAC: {'Admin' if sc.is_admin else 'Standard'}",
-            "Windows 10/11 required." if sc.windows_ok else "Windows 10/11 is required.",
+            f"{sc.windows_label} | UAC: {self._t('chk_admin') if sc.is_admin else self._t('chk_std')}",
+            self._t("chk_win_ok") if sc.windows_ok else self._t("chk_win_bad"),
         )
         self._add_check_row(
             self.body, _GREEN if sc.gpu_name else _AMBER, "●",
-            f"GPU: {sc.gpu_name or 'NVIDIA GPU not detected'} ({sc.gpu_vram_mb} MB VRAM)" if sc.gpu_name else "GPU: NVIDIA GPU not detected",
-            f"PyTorch profile: {sc.torch_index_url.split('/')[-1]}" if sc.gpu_name else "HRN requires an NVIDIA CUDA GPU.",
+            f"GPU: {sc.gpu_name} ({sc.gpu_vram_mb} MB VRAM)" if sc.gpu_name else self._t("chk_gpu_missing"),
+            self._t("chk_gpu_profile").format(profile=sc.torch_index_url.split("/")[-1]) if sc.gpu_name else self._t("chk_gpu_warn"),
         )
         self._add_check_row(
             self.body, _GREEN if sc.python_exe else _AMBER, "●",
-            f"Python: {sc.python_version or 'Not found (auto-install 3.11.9)'}",
-            sc.python_exe or "Official Python 3.11.9 will be installed silently.",
+            self._t("chk_py_ok").format(ver=sc.python_version) if sc.python_exe else self._t("chk_py_miss"),
+            sc.python_exe or self._t("chk_py_auto"),
         )
         self._add_check_row(
             self.body, _GREEN if sc.wsl_installed else _AMBER, "●",
-            f"WSL2: {sc.wsl_distro if sc.wsl_installed else 'Not installed (auto-install Ubuntu)'}",
-            "Ready for HRN CUDA environment." if sc.wsl_installed else "Will run wsl --install -d Ubuntu (may require reboot).",
+            self._t("chk_wsl_ok").format(distro=sc.wsl_distro) if sc.wsl_installed else self._t("chk_wsl_miss"),
+            self._t("chk_wsl_ready") if sc.wsl_installed else self._t("chk_wsl_auto"),
         )
         disk_ok = sc.free_disk_gb >= 15.0
         self._add_check_row(
             self.body, _GREEN if disk_ok else _AMBER, "●",
-            f"Free Disk Space: {sc.free_disk_gb:.1f} GB",
-            "Sufficient space (>= 15 GB)." if disk_ok else "Warning: at least 15 GB free space recommended.",
+            self._t("chk_disk").format(gb=sc.free_disk_gb),
+            self._t("chk_disk_ok") if disk_ok else self._t("chk_disk_warn"),
         )
 
         tk.Button(self.footer, text=self._t("next"), bg=_ACCENT, fg="white", font=("Segoe UI", 10, "bold"), relief="flat", padx=18, pady=7, command=lambda: self._show_step(1)).pack(side="right")

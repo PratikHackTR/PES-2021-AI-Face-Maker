@@ -1,0 +1,17 @@
+# WSL2 / Linux HRN Backend (Python 3.10 + CUDA)
+# Install PyTorch matching your GPU/CUDA version FIRST (see README.md GPU table)!
+# Example (RTX 30xx/40xx CUDA 11.8):
+#   pip install torch==2.0.1+cu118 torchvision==0.15.2+cu118 --index-url https://download.pytorch.org/whl/cu118
+numpy<2.0
+scipy>=1.10.0
+pillow>=10.0.0
+opencv-python-headless>=4.8.0
+scikit-image>=0.21.0
+face-alignment>=1.4.0
+iopath>=0.1.10
+fvcore>=0.1.5
+tqdm>=4.66.0
+PyYAML>=6.0
+setuptools==69.5.1
+# TensorFlow CPU-only (avoids CUDA version conflicts with PyTorch)
+tensorflow-cpu>=2.15.0

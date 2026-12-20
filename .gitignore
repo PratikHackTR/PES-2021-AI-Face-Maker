@@ -1,0 +1,36 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated runtime data & caches
+cache/
+jobs/
+output/
+*.log
+*.blend1
+
+# Local user config (use config.example.json as template)
+config.json
+
+# External heavy tools & copyrighted game assets
+Blender 2.79b PES AIO/
+PES 2021 Ftex Converter/
+third_party/HRN/
+faces/*.cpk
+release_assets/
+Blender_2.79b_PES_AIO.zip
+*.zip
+*.cpk
+*.ftex
+*.fpk
+*.fpkd
+*.dds
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
